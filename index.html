@@ -1,0 +1,196 @@
+# Alec Steele - Forge Game
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alec Steele - Forge Game</title>
+<style>
+  body { background: #1a1a1a; color: white; font-family: sans-serif; text-align: center; margin: 0; padding: 20px; }
+  h1 { color: #ff8c00; margin-bottom: 5px; }
+  p { color: #ccc; }
+  #forge { background: #2a2a2a; border: 3px solid #ff8c00; border-radius: 20px; padding: 20px; max-width: 540px; margin: 0 auto; }
+  #projectSelector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 15px; }
+  .proj-btn { background: #383838; color: #eee; border: 2px solid #555; border-radius: 10px; padding: 8px 10px; font-size: 14px; cursor: pointer; font-weight: bold; margin: 0; transition: 0.2s; }
+  .proj-btn:hover { border-color: #ff8c00; background: #444; }
+  .proj-btn.active { background: #ff8c00; color: #1a1a1a; border-color: #ffca28; }
+  #currentProjectLabel { font-size: 16px; font-weight: bold; color: #ff8c00; margin-bottom: 5px; }
+  #blade { font-size: 80px; margin: 15px 0; transition: 0.3s; }
+  #bars { display: flex; gap: 10px; justify-content: center; margin: 15px 0; }
+  .bar-box { flex: 1; }
+  .bar-bg { background: #444; height: 20px; border-radius: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: 0.3s; }
+  #heatFill { background: linear-gradient(to right, yellow, orange, red); width: 0%; }
+  #shapeFill { background: #00c853; width: 0%; }
+  #sharpFill { background: #29b6f6; width: 0%; }
+  button.action-btn { font-size: 18px; padding: 12px 18px; margin: 5px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; }
+  #heatBtn { background: #ff5722; color: white; }
+  #hammerBtn { background: #ffca28; color: black; }
+  #grindBtn { background: #29b6f6; color: white; }
+  #quenchBtn { background: #00bcd4; color: white; }
+  #resetBtn { background: #555; color: white; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  #message { min-height: 50px; font-size: 18px; font-weight: bold; margin-top: 15px; color: #ffca28; }
+  #score { font-size: 16px; color: #aaa; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>🔥 ALEC STEELE FORGE 🔥</h1>
+  <p>Kies een project en smeed het perfecte voorwerp! Verhit, hamer, slijp, quench!</p>
+
+  <div id="forge">
+    <div id="projectSelector"></div>
+    <div id="currentProjectLabel">Huidig project: Langzwaard 🗡️</div>
+    <div id="blade">🧱</div>
+    <div id="bars">
+      <div class="bar-box">🔥 Hitte<div class="bar-bg"><div id="heatFill" class="bar-fill"></div></div><span id="heatText">0%</span></div>
+      <div class="bar-box">⚒️ Vorm<div class="bar-bg"><div id="shapeFill" class="bar-fill"></div></div><span id="shapeText">0%</span></div>
+      <div class="bar-box">🗡️ Scherpte<div class="bar-bg"><div id="sharpFill" class="bar-fill"></div></div><span id="sharpText">0%</span></div>
+    </div>
+
+    <button id="heatBtn" class="action-btn" onclick="heatSteel()">🔥 VERHIT IN FORGE</button>
+    <button id="hammerBtn" class="action-btn" onclick="hammer()">⚒️ HAMER!</button><br>
+    <button id="grindBtn" class="action-btn" onclick="grind()">🗡️ SLIJPEN</button>
+    <button id="quenchBtn" class="action-btn" onclick="quench()">💧 QUENCH!</button><br>
+    <button id="resetBtn" class="action-btn" onclick="resetGame()">🔄 Nieuw staal</button>
+
+    <div id="message">Alec: "Oké, let's get forging! Verhit je staal eerst!"</div>
+    <div id="score">Voorwerpen gemaakt: 0 | Gebroken: 0</div>
+  </div>
+
+<script>
+  const projects = [
+    { id: 0, name: 'Langzwaard', emoji: '🗡️', midEmoji: '🔪', sharpReq: 80, article: 'een prachtig langzwaard' },
+    { id: 1, name: 'Strijdbijl', emoji: '🪓', midEmoji: '⛏️', sharpReq: 80, article: 'een brute strijdbijl' },
+    { id: 2, name: 'Dolk', emoji: '🔪', midEmoji: '🪛', sharpReq: 85, article: 'een vlijmscherpe dolk' },
+    { id: 3, name: 'Smidshamer', emoji: '🔨', midEmoji: '🔩', sharpReq: 30, article: 'een oersterke smidshamer' },
+    { id: 4, name: 'Schild', emoji: '🛡️', midEmoji: '⚙️', sharpReq: 20, article: 'een onverwoestbaar schild' },
+    { id: 5, name: 'Boogpijlpunt', emoji: '🏹', midEmoji: '📍', sharpReq: 90, article: 'een dodelijke pijlpunt' },
+    { id: 6, name: 'Kroon', emoji: '👑', midEmoji: '💍', sharpReq: 40, article: 'een koninklijke kroon' },
+    { id: 7, name: 'Gekruiste Zwaarden', emoji: '⚔️', midEmoji: '🗡️', sharpReq: 85, article: 'een meesterlijke set zwaarden' },
+    { id: 8, name: 'Houweel', emoji: '⛏️', midEmoji: '🔧', sharpReq: 60, article: 'een stevige houweel' },
+    { id: 9, name: 'Sleutel', emoji: '🗝️', midEmoji: '📎', sharpReq: 50, article: 'een antieke kluissleutel' }
+  ];
+
+  let selectedProject = projects[0];
+  let heat = 0, shape = 0, sharp = 0, made = 0, broken = 0;
+  let isBroken = false;
+  let quenched = false;
+
+  function renderProjectButtons() {
+    const container = document.getElementById('projectSelector');
+    container.innerHTML = '';
+    projects.forEach(proj => {
+      const btn = document.createElement('button');
+      btn.className = 'proj-btn' + (proj.id === selectedProject.id ? ' active' : '');
+      btn.textContent = `${proj.emoji} ${proj.name}`;
+      btn.onclick = () => selectProject(proj);
+      container.appendChild(btn);
+    });
+  }
+
+  function selectProject(proj) {
+    selectedProject = proj;
+    document.getElementById('currentProjectLabel').textContent = `Huidig project: ${proj.name} ${proj.emoji}`;
+    renderProjectButtons();
+    resetGame();
+    setMsg(`Nieuw doel: ${proj.name}! Verhit het staal en begin met smeden!`);
+  }
+
+  function update() {
+    document.getElementById('heatFill').style.width = heat + '%';
+    document.getElementById('shapeFill').style.width = shape + '%';
+    document.getElementById('sharpFill').style.width = sharp + '%';
+    document.getElementById('heatText').textContent = Math.round(heat) + '%';
+    document.getElementById('shapeText').textContent = Math.round(shape) + '%';
+    document.getElementById('sharpText').textContent = Math.round(sharp) + '%';
+
+    let blade = document.getElementById('blade');
+    if (isBroken) { 
+      blade.textContent = '💥'; 
+      document.getElementById('score').textContent = `Voorwerpen gemaakt: ${made} | Gebroken: ${broken}`;
+      return; 
+    }
+    if (quenched && shape >= 100 && sharp >= selectedProject.sharpReq) blade.textContent = selectedProject.emoji;
+    else if (shape >= 80) blade.textContent = selectedProject.midEmoji;
+    else if (shape >= 40) blade.textContent = '🔩';
+    else if (heat > 70) blade.textContent = '🟧';
+    else if (heat > 30) blade.textContent = '🟨';
+    else blade.textContent = '🧱';
+
+    document.getElementById('score').textContent = `Voorwerpen gemaakt: ${made} | Gebroken: ${broken}`;
+  }
+
+  function setMsg(t) { document.getElementById('message').textContent = 'Alec: "' + t + '"'; }
+
+  function heatSteel() {
+    if (isBroken) return;
+    heat = Math.min(100, heat + 25 + Math.random() * 15);
+    setMsg('YES! Kijk die kleur! Mooi oranje, perfect om te smeden!');
+    update();
+  }
+
+  function hammer() {
+    if (isBroken) return;
+    if (heat < 30) {
+      isBroken = true;
+      broken++;
+      setMsg('OH NO! Te koud gehamerd! Hij is gebroken! Nieuw staal pakken...');
+      update(); return;
+    }
+    if (heat > 95) {
+      setMsg('Te heet! Laat hem even afkoelen, anders verbrand je het staal!');
+      return;
+    }
+    shape = Math.min(100, shape + 18 + Math.random() * 10);
+    heat = Math.max(0, heat - 22);
+    setMsg('BAM! BAM! Lekker hameren! Voel die vorm komen!');
+    if (shape >= 100) setMsg(`Prachtige vorm voor je ${selectedProject.name.toLowerCase()}! Nu afwerken (min. ${selectedProject.sharpReq}% scherpte) en quenchen!`);
+    update();
+  }
+
+  function grind() {
+    if (isBroken) return;
+    if (shape < 80) { setMsg('Eerst de vorm afmaken met hameren! Nog geen slijpen.'); return; }
+    sharp = Math.min(100, sharp + 20 + Math.random() * 10);
+    setMsg('Ssst... slijpen en polijsten... dit wordt vakwerk!');
+    update();
+  }
+
+  function quench() {
+    if (isBroken) return;
+    if (quenched) { setMsg('Dit voorwerp is al gequenched! Pak nieuw staal of kies een ander project.'); return; }
+    if (shape < 100 || sharp < selectedProject.sharpReq) { 
+      setMsg(`Nog niet klaar! Vorm 100% en scherpte minimaal ${selectedProject.sharpReq}% eerst!`); 
+      return; 
+    }
+    if (heat < 40) { setMsg('Hij is te koud om te quenchen! Eerst weer verhitten!'); return; }
+    quenched = true;
+    heat = 0;
+    made++;
+    setMsg(`TSSSSSS! PERFECT! Dat is ${selectedProject.article}! Alec is trots op je!`);
+    update();
+  }
+
+  function resetGame() {
+    heat = 0; shape = 0; sharp = 0; quenched = false; isBroken = false;
+    document.getElementById('message').textContent = 'Alec: "Oké, vers staal! Let\'s go!"';
+    update();
+  }
+
+  // Koel langzaam af
+  setInterval(() => {
+    if (!isBroken && heat > 0) {
+      heat = Math.max(0, heat - 2);
+      update();
+    }
+  }, 1000);
+
+  renderProjectButtons();
+  update();
+</script>
+</body>
+</html>
+
+
